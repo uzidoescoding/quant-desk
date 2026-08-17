@@ -224,14 +224,14 @@ background.
 
 ### The universe
 
-21 instruments in five groups:
+28 instruments in five groups:
 
 | Group | Instruments |
 |---|---|
 | S&P 500 | `^GSPC` |
 | Stocks | NVDA, AAPL, MSFT, TSLA, AMZN |
 | Forex | EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD |
-| Commodities | Gold `GC=F`, Crude `CL=F`, Nat Gas `NG=F`, Copper `HG=F`, Corn `ZC=F` |
+| Commodities | Gold `GC=F`, Silver `SI=F`, Platinum `PL=F`, Palladium `PA=F`, Copper `HG=F`, Aluminum `ALI=F`, Crude `CL=F`, Nat Gas `NG=F`, Corn `ZC=F`, Uranium `URA`, Lithium `LIT`, Rare Earths `REMX` |
 | Crypto | BTC, ETH, SOL, XRP, BNB |
 
 **Futures carry a caveat.** Yahoo's `=F` tickers are front-month contracts, not a
@@ -240,22 +240,32 @@ overnight gaps over five years of daily bars:
 
 | Symbol | mean gap | 99th pct | max | gaps > 3% |
 |---|---|---|---|---|
+| `PA=F` Palladium | **2.09%** | 8.73% | 16.95% | **293** |
+| `PL=F` Platinum | 1.46% | 5.72% | 14.71% | 133 |
 | `NG=F` Nat Gas | 1.30% | 12.50% | **49.84%** | 107 |
+| `ALI=F` Aluminum | 1.18% | 4.91% | 8.24% | 79 |
+| `SI=F` Silver | 1.01% | 5.12% | 9.28% | 74 |
 | `HG=F` Copper | 0.70% | 3.15% | 17.50% | 15 |
-| `ZC=F` Corn | 0.28% | 3.47% | 14.63% | 16 |
 | `CL=F` Crude | 0.51% | 4.10% | 11.91% | 24 |
 | `GC=F` Gold | 0.41% | 2.24% | 4.76% | 4 |
+| `ZC=F` Corn | 0.28% | 3.47% | 14.63% | 16 |
 | `^GSPC` (spot, for scale) | 0.35% | 1.86% | 3.66% | 2 |
 
 A roll jump is not a real market move and can trigger a false breakout. The app
 labels every futures instrument with this warning rather than hiding it.
+
+The white metals are the worst offenders in the universe. Palladium gaps more
+than 3% on 293 of 1,255 sessions, roughly one day in four, so treat any breakout
+signal on `PA=F` and `PL=F` as suspect until the move survives a second bar. The
+`URA`, `LIT` and `REMX` rows are ETFs rather than futures, so they carry no roll
+gap at all, but they track miners and will drift from the underlying mineral.
 
 Index and FX tickers carry characters that break a raw query string (`^GSPC`,
 `EURUSD=X`), so every symbol that reaches a URL is `encodeURIComponent`-ed on
 both client and server. USD/JPY uses `JPY=X`: the `USDJPY=X` alias returns daily
 bars but nothing intraday.
 
-The scanner runs all 16 with a concurrency cap of 8, so Yahoo does not rate-limit
+The scanner runs all 23 with a concurrency cap of 8, so Yahoo does not rate-limit
 the sweep.
 
 ### Data sources

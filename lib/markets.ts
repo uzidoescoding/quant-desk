@@ -52,10 +52,21 @@ export const UNIVERSE: Instrument[] = [
   // series. They jump when the contract rolls, which can fire a false breakout.
   // See `rollGapNote` and the warning shown on the instrument.
   { symbol: "GC=F", label: "Gold", market: "stock", group: "Commodities", note: "COMEX futures, $/oz" },
+  { symbol: "SI=F", label: "Silver", market: "stock", group: "Commodities", note: "COMEX futures, $/oz" },
+  { symbol: "PL=F", label: "Platinum", market: "stock", group: "Commodities", note: "NYMEX futures, $/oz" },
+  { symbol: "PA=F", label: "Palladium", market: "stock", group: "Commodities", note: "NYMEX futures, $/oz" },
+  { symbol: "HG=F", label: "Copper", market: "stock", group: "Commodities", note: "COMEX futures, $/lb" },
+  { symbol: "ALI=F", label: "Aluminum", market: "stock", group: "Commodities", note: "COMEX futures, $/tonne" },
   { symbol: "CL=F", label: "Crude Oil (WTI)", market: "stock", group: "Commodities", note: "NYMEX futures, $/bbl" },
   { symbol: "NG=F", label: "Natural Gas", market: "stock", group: "Commodities", note: "NYMEX futures, $/MMBtu" },
-  { symbol: "HG=F", label: "Copper", market: "stock", group: "Commodities", note: "COMEX futures, $/lb" },
   { symbol: "ZC=F", label: "Corn", market: "stock", group: "Commodities", note: "CBOT futures, cents/bu" },
+
+  // Uranium, lithium and rare earths have no liquid retail futures contract, so
+  // these are ETF proxies. They track the mining complex, not the spot mineral,
+  // and they trade on the US equity session rather than the futures session.
+  { symbol: "URA", label: "Uranium", market: "stock", group: "Commodities", note: "ETF proxy, miners" },
+  { symbol: "LIT", label: "Lithium", market: "stock", group: "Commodities", note: "ETF proxy, miners and battery" },
+  { symbol: "REMX", label: "Rare Earths", market: "stock", group: "Commodities", note: "ETF proxy, strategic metals" },
 ];
 
 /** True for front-month futures, whose series contains contract roll gaps. */
