@@ -1,9 +1,13 @@
 "use client";
 
-import type { Metrics as M, Trade } from "@/lib/strategy";
+import { DEFAULTS, type Metrics as M, type Trade } from "@/lib/strategy";
 import Info from "./Info";
 
 const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+// On a $1,000 account a whole-dollar P&L throws away most of the signal, so
+// small amounts keep their cents.
+const cash = (v: number) =>
+  `$${v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 })}`;
 
 const MIN_TRADES = 10;
 const MIN_YEARS_FOR_CAGR = 0.5;
@@ -28,7 +32,7 @@ export default function Metrics({
       k: "Net profit", info: "backtest",
       v: pct(metrics.netProfitPct),
       tone: metrics.netProfitPct >= 0 ? "var(--up)" : "var(--down)",
-      hint: `$${metrics.netProfit.toFixed(0)} on $10,000`,
+      hint: `${cash(metrics.netProfit)} on ${cash(DEFAULTS.initialCapital)}`,
     },
     { k: "Win rate", info: "winRate", v: `${metrics.winRatePct.toFixed(1)}%`, hint: `${metrics.trades} trades` },
     {

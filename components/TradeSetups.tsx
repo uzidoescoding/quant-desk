@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { RiskLevel, Setup } from "@/lib/setups";
+import { DEFAULTS } from "@/lib/strategy";
 import Info from "./Info";
 
 const RISK_COLOR: Record<RiskLevel, string> = {
@@ -44,8 +45,8 @@ export default function TradeSetups({
 
       <p className="t-caption mt-1">
         Every model with a live trigger or an open position, written out as an order you could
-        actually place. Sizing assumes $10,000 at 2% risk, unlevered. They are allowed to
-        disagree: that disagreement is the signal.
+        actually place. Sizing assumes {money(DEFAULTS.initialCapital)} at 2% risk, unlevered.
+        They are allowed to disagree: that disagreement is the signal.
       </p>
 
       {!loading && setups.length === 0 && (

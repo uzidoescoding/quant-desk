@@ -99,7 +99,7 @@ Open http://localhost:3000.
 - **Instrument picker** — a custom listbox, not the native `<select>` (whose popup is drawn by
   the OS and cannot be themed). Grouped, searchable, full keyboard support.
 - **Trade plan** — the order ticket. Entry, stop and take profit as actual prices, the distance to
-  each in percent, position size for 2% risk on $10,000, cash at risk, cash if the target pays,
+  each in percent, position size for 2% risk on $1,000, cash at risk, cash if the target pays,
   and reward-to-risk. A bar shows where price currently sits between the stop and the target.
 - **Every model on this instrument** — all seven strategies backtested on the identical bars,
   side by side, with a consensus line. Click a row to load that model on the chart.

@@ -29,7 +29,9 @@ execFileSync(
    "--outDir", build, "--module", "commonjs", "--target", "es2022", "--skipLibCheck"],
   { stdio: "inherit" },
 );
-const { backtest, DEFAULTS } = createRequire(import.meta.url)(join(build, "strategy.js"));
+const { backtest, DEFAULTS, openTradeStats } = createRequire(import.meta.url)(
+  join(build, "strategy.js"),
+);
 
 /** Deterministic downtrend into a rally, so a golden cross opens a long. */
 function series() {
@@ -99,6 +101,63 @@ check("a target fill is never better than the target price", () => {
       `target fills must stay pessimistic, got ${t.rMultiple.toFixed(2)}R`,
     );
   }
+});
+
+/* ---------------------------------------------------------------------------
+   Live position read-out. Every field flips sign between long and short, so a
+   short in profit must never read as a loss and vice versa. Numbers below are
+   real desk states captured from BTCUSDT 4h (short) and ETHUSDT 1h (long).
+   ------------------------------------------------------------------------ */
+
+const near = (a, b, eps = 0.01) =>
+  assert.ok(Math.abs(a - b) < eps, `expected ${b}, got ${a}`);
+
+check("a LONG in profit reads as profit", () => {
+  const s = openTradeStats(1900.17, 1883.69, 1933.12, 1908.06, 1);
+  near(s.openPct, 0.415);
+  near(s.r, 0.479);
+  near(s.toStopPct, -1.277); // price must FALL to stop out
+  near(s.toTargetPct, 1.313); // and RISE to bank
+  near(s.progress, 0.493);
+});
+
+check("a SHORT in loss reads as loss, not profit", () => {
+  const s = openTradeStats(63615.18, 64495.84, 61853.85, 64348.66, -1);
+  assert.ok(s.openPct < 0, `a short marked above entry must lose, got ${s.openPct}`);
+  near(s.openPct, -1.153);
+  near(s.r, -0.833);
+  near(s.toStopPct, 0.229); // price must RISE to stop out a short
+  near(s.toTargetPct, -3.877); // and FALL to bank
+  near(s.progress, 0.056);
+});
+
+check("THE SIGN TRAP: mirrored trades give mirrored P&L", () => {
+  // Same distance travelled, opposite direction, must be equal and opposite.
+  const long = openTradeStats(100, 90, 120, 110, 1);
+  const short = openTradeStats(100, 110, 80, 90, -1);
+  near(long.openPct, 10);
+  near(short.openPct, 10);
+  near(long.r, 1);
+  near(short.r, 1);
+  near(long.progress, short.progress);
+});
+
+check("progress is 0 at the stop and 1 at the target, both directions", () => {
+  near(openTradeStats(100, 90, 120, 90, 1).progress, 0);
+  near(openTradeStats(100, 90, 120, 120, 1).progress, 1);
+  near(openTradeStats(100, 110, 80, 110, -1).progress, 0);
+  near(openTradeStats(100, 110, 80, 80, -1).progress, 1);
+});
+
+check("progress clamps instead of running past the ends", () => {
+  // Price can gap beyond either level before the bar closes.
+  near(openTradeStats(100, 90, 120, 60, 1).progress, 0);
+  near(openTradeStats(100, 90, 120, 200, 1).progress, 1);
+  near(openTradeStats(100, 110, 80, 200, -1).progress, 0);
+});
+
+check("a zero-width stop yields 0R rather than Infinity", () => {
+  assert.equal(openTradeStats(100, 100, 120, 110, 1).r, 0);
 });
 
 if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }

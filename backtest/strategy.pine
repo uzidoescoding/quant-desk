@@ -4,7 +4,7 @@
 // and the Python engine should land on comparable numbers for the same range.
 strategy("Quant Desk - Golden Cross + ATR Bracket",
      overlay              = true,
-     initial_capital      = 10000,
+     initial_capital      = 1000,
      default_qty_type     = strategy.percent_of_equity,
      default_qty_value    = 100,
      commission_type      = strategy.commission.percent,

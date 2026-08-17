@@ -45,7 +45,7 @@ export const DEFAULTS: Params = {
   atrTpMult: 4,
   riskPerTrade: 0.02,
   maxLeverage: 1,
-  initialCapital: 10_000,
+  initialCapital: 1_000,
   commission: 0.001,
   slippage: 0.0005,
   allowShorts: true,
@@ -341,7 +341,50 @@ export type LiveSignal = {
   riskRewardPct: { stop: number; target: number } | null;
   openPnlPct: number | null;
   entryPrice: number | null;
+  /** When the open position was filled, so the desk can show how long it has run. */
+  entryTime: number | null;
 };
+
+/**
+ * How an open (or queued) trade is doing at a given mark.
+ *
+ * Lives here rather than in the component that draws it because every field
+ * flips sign between long and short, and that is the easiest thing on the desk
+ * to get backwards - a short showing a profit while it loses money is worse
+ * than showing nothing. A pure function can be asserted against; JSX cannot.
+ *
+ * `toStopPct`/`toTargetPct` are the move PRICE still has to make, measured from
+ * the mark. That is deliberately not the same as `riskRewardPct`, which is
+ * measured from entry and does not change as the trade runs.
+ */
+export type TradeStats = {
+  openPct: number;
+  r: number;
+  toStopPct: number;
+  toTargetPct: number;
+  /** 0 at the stop, 1 at the target, clamped. */
+  progress: number;
+};
+
+export function openTradeStats(
+  entry: number,
+  stop: number,
+  target: number,
+  mark: number,
+  dir: 1 | -1,
+): TradeStats {
+  const stopDist = Math.abs(entry - stop);
+  const span = dir === 1 ? target - stop : stop - target;
+  const travelled = dir === 1 ? mark - stop : stop - mark;
+
+  return {
+    openPct: ((mark - entry) / entry) * 100 * dir,
+    r: stopDist > 0 ? ((mark - entry) * dir) / stopDist : 0,
+    toStopPct: ((stop - mark) / mark) * 100,
+    toTargetPct: ((target - mark) / mark) * 100,
+    progress: span !== 0 ? Math.max(0, Math.min(1, travelled / span)) : 0,
+  };
+}
 
 export function liveSignal(
   c: Candle[],
@@ -398,5 +441,6 @@ export function liveSignal(
         : null,
     openPnlPct: pos ? ((last.close - pos.entryPrice) / pos.entryPrice) * 100 * pos.dir : null,
     entryPrice: pos ? pos.entryPrice : null,
+    entryTime: pos ? pos.entryTime : null,
   };
 }

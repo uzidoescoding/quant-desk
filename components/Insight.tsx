@@ -31,18 +31,23 @@ export default function Insight({
         </button>
       </div>
 
-      {/* Keyed remount rather than AnimatePresence: an exit transition here can
-          strand the incoming paragraph at opacity 0 and hide the note entirely. */}
-      <motion.p
-        key={text.slice(0, 40)}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-        className="t-body mt-3"
-        style={{ color: "var(--text-2)" }}
-      >
-        {text || "No read yet."}
-      </motion.p>
+      {/* Fixed height, scrolled internally. The note is model-written, so its
+          length swings between runs, and letting the card grow with it shoved
+          everything below up and down the column on every refresh. */}
+      <div className="scroll-panel mt-3 h-40">
+        {/* Keyed remount rather than AnimatePresence: an exit transition here can
+            strand the incoming paragraph at opacity 0 and hide the note entirely. */}
+        <motion.p
+          key={text.slice(0, 40)}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+          className="t-body"
+          style={{ color: "var(--text-2)" }}
+        >
+          {text || "No read yet."}
+        </motion.p>
+      </div>
 
       <p className="t-caption mt-3 flex items-start gap-1.5">
         <span

@@ -6,7 +6,7 @@
  * they are deliberately allowed to disagree.
  */
 
-import type { LiveSignal, Metrics } from "./strategy";
+import { DEFAULTS, type LiveSignal, type Metrics } from "./strategy";
 import type { ForwardTest } from "./validate";
 
 export type RiskLevel = "low" | "medium" | "high" | "very high";
@@ -67,7 +67,9 @@ export function buildSetup(
   if (!isNew && !isOpen) return null;
   if (sig.stop == null || sig.target == null) return null;
 
-  const capital = opts.capital ?? 10_000;
+  // One source of truth: the desk, the order tickets and the backtest all size
+  // off the same account, so a change here can never disagree with the metrics.
+  const capital = opts.capital ?? DEFAULTS.initialCapital;
   const riskPct = opts.riskPct ?? 2;
 
   const direction: "long" | "short" =

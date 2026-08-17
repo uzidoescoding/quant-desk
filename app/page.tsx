@@ -18,6 +18,7 @@ import Scanner from "@/components/Scanner";
 import Select from "@/components/Select";
 import TradeSetups from "@/components/TradeSetups";
 import SignalCard from "@/components/SignalCard";
+import Position from "@/components/Position";
 import TradePlan from "@/components/TradePlan";
 
 // lightweight-charts touches `document` on import, so keep it off the server.
@@ -313,8 +314,14 @@ export default function Page() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-5">
-          <div className="material relative h-[26rem] p-3 sm:h-[30rem]">
+        {/* The right rail grows and shrinks with the trade state: a flat desk
+            has no position panel, an open one adds ~400px. Grid stretches both
+            columns to the taller of the two, so a fixed-height chart left a
+            hole under the metrics whenever a trade was open. The chart takes
+            the slack instead, which keeps the columns flush and spends the
+            spare space on the one thing that benefits from being bigger. */}
+        <div className="flex flex-col gap-5">
+          <div className="material relative min-h-[26rem] flex-1 p-3 sm:min-h-[30rem]">
             {feed && (
               <Chart
                 candles={feed.candles}
@@ -347,7 +354,7 @@ export default function Page() {
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           <SignalCard
             signal={feed?.signal ?? null}
             label={feed?.label ?? symbol}
@@ -361,7 +368,14 @@ export default function Page() {
             timeframe={timeframe}
             isFutures={!!feed?.isFutures}
           />
-          <TradePlan signal={feed?.signal ?? null} decimals={decimals} livePrice={livePrice} />
+          <Position
+            signal={feed?.signal ?? null}
+            livePrice={livePrice}
+            decimals={decimals}
+            timeframe={timeframe}
+            candles={feed?.candles ?? []}
+          />
+          <TradePlan signal={feed?.signal ?? null} decimals={decimals} />
           <Insight
             text={insight.text}
             model={insight.model}

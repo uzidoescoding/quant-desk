@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import LiveBadge from "./LiveBadge";
-import Direction, { changeOver } from "./Direction";
+import Direction, { changeOver, rangeOver } from "./Direction";
 import Info from "./Info";
 import type { LiveSignal } from "@/lib/strategy";
 import type { Candle } from "@/lib/indicators";
@@ -68,6 +68,7 @@ export default function SignalCard({
   const price = livePrice ?? signal.price;
   const fmt = (v: number | null | undefined) =>
     v == null ? "—" : v.toLocaleString(undefined, { maximumFractionDigits: decimals });
+  const range = rangeOver(candles, price);
 
   return (
     <div className="material relative overflow-hidden p-5">
@@ -119,6 +120,8 @@ export default function SignalCard({
         <Info term="change" />
       </div>
 
+      {range && <RangeBar range={range} price={price} timeframe={timeframe} bars={candles.length} fmt={fmt} />}
+
       <p className="t-body mt-3" style={{ color: "var(--text-2)" }}>
         {signal.reason}
       </p>
@@ -146,6 +149,67 @@ export default function SignalCard({
           sub={signal.adx > 25 ? "strong trend" : signal.adx > 20 ? "trending" : "no trend"}
           tone={signal.adx > 20 ? undefined : "var(--warn)"}
         />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Highest and lowest traded over the window, for the selected timeframe, with
+ * the mark placed between them. The percentages are what matters day to day:
+ * "3% off the high" is the read a trader actually uses.
+ */
+function RangeBar({
+  range,
+  price,
+  timeframe,
+  bars,
+  fmt,
+}: {
+  range: NonNullable<ReturnType<typeof rangeOver>>;
+  price: number;
+  timeframe: string;
+  bars: number;
+  fmt: (v: number | null | undefined) => string;
+}) {
+  const offHigh = ((price - range.high) / range.high) * 100;
+  const offLow = ((price - range.low) / range.low) * 100;
+  const when = (t: number) =>
+    new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+  return (
+    <div className="mt-4">
+      <div className="t-label flex items-baseline justify-between gap-2">
+        <span>Range · last {bars} {timeframe} bars</span>
+      </div>
+
+      <div className="relative mt-2 py-2">
+        <div className="h-1.5 overflow-hidden rounded-full" style={{ background: "var(--hairline)" }}>
+          <div
+            className="h-full rounded-full transition-[width] duration-500 ease-out"
+            style={{ width: `${range.position * 100}%`, background: "var(--text-3)" }}
+          />
+        </div>
+        <span
+          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-[left] duration-500 ease-out"
+          style={{
+            left: `clamp(0.375rem, ${range.position * 100}%, calc(100% - 0.375rem))`,
+            background: "var(--elevated)",
+            borderColor: "var(--text)",
+          }}
+        />
+      </div>
+
+      <div className="t-caption flex items-baseline justify-between gap-2">
+        <span className="tnum">
+          <span style={{ color: "var(--down)" }}>low {fmt(range.low)}</span> · {when(range.lowTime)} ·{" "}
+          {offLow >= 0 ? "+" : ""}
+          {offLow.toFixed(2)}%
+        </span>
+        <span className="tnum text-right">
+          <span style={{ color: "var(--up)" }}>high {fmt(range.high)}</span> · {when(range.highTime)} ·{" "}
+          {offHigh.toFixed(2)}%
+        </span>
       </div>
     </div>
   );

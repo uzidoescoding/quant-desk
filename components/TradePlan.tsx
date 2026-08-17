@@ -1,6 +1,6 @@
 "use client";
 
-import type { LiveSignal } from "@/lib/strategy";
+import { DEFAULTS, type LiveSignal } from "@/lib/strategy";
 
 /**
  * The order ticket. Every number a trader needs to actually place the trade:
@@ -10,13 +10,11 @@ import type { LiveSignal } from "@/lib/strategy";
 export default function TradePlan({
   signal,
   decimals,
-  livePrice,
-  capital = 10_000,
+  capital = DEFAULTS.initialCapital,
   riskPct = 2,
 }: {
   signal: LiveSignal | null;
   decimals: number;
-  livePrice: number | null;
   capital?: number;
   riskPct?: number;
 }) {
@@ -40,7 +38,6 @@ export default function TradePlan({
   const side = dir === 1 ? "LONG" : "SHORT";
   const sideColor = dir === 1 ? "var(--up)" : "var(--down)";
   const entry = signal.entryPrice ?? signal.price;
-  const mark = livePrice ?? signal.price;
 
   const stopDist = Math.abs(entry - signal.stop);
   const tpDist = Math.abs(signal.target - entry);
@@ -54,16 +51,16 @@ export default function TradePlan({
   const lossAtStop = size * stopDist;
   const gainAtTarget = size * tpDist;
 
+  // On a small account the 1x notional cap bites before the risk budget does -
+  // a $1,000 account cannot buy enough BTC to lose 2% at a 2xATR stop. Saying
+  // "2% of $1,000" while risking $13.84 would be a plain lie, so report the
+  // risk actually taken and name the constraint.
+  const cappedByNotional = sizeByRisk > capital / entry;
+  const riskPctActual = capital > 0 ? (lossAtStop / capital) * 100 : 0;
+
   const fmt = (v: number) =>
     v.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
   const money = (v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-
-  // How far price has travelled from entry toward the stop or the target.
-  const progress =
-    dir === 1
-      ? (mark - signal.stop) / (signal.target - signal.stop)
-      : (signal.stop - mark) / (signal.stop - signal.target);
-  const pct = Math.max(0, Math.min(1, progress));
 
   return (
     <div className="material relative p-5">
@@ -77,47 +74,9 @@ export default function TradePlan({
         </span>
       </div>
 
-      {/* Where price sits between the stop and the target, right now.
-          The marker lives OUTSIDE the track: the track needs overflow-hidden to
-          clip its gradient fill, and the marker is taller than the track, so
-          nesting it inside sliced the dot in half. It is also clamped
-          horizontally so it stays fully visible at 0% and 100%. */}
-      <div className="mt-4">
-        <div className="relative py-2" role="img" aria-label={`Price ${fmt(mark)} sits ${(pct * 100).toFixed(0)}% of the way from the stop at ${fmt(signal.stop)} to the target at ${fmt(signal.target)}`}>
-          <div
-            className="h-2 overflow-hidden rounded-full"
-            style={{ background: "var(--hairline)" }}
-          >
-            <div
-              className="h-full rounded-full transition-[width] duration-500 ease-out"
-              style={{
-                width: `${pct * 100}%`,
-                background: "linear-gradient(90deg, var(--down), var(--warn), var(--up))",
-              }}
-            />
-          </div>
-          <span
-            className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-[left] duration-500 ease-out"
-            style={{
-              left: `clamp(0.4375rem, ${pct * 100}%, calc(100% - 0.4375rem))`,
-              background: "var(--elevated)",
-              borderColor: "var(--text)",
-              boxShadow: "0 1px 4px rgb(0 0 0 / 0.45)",
-            }}
-          />
-        </div>
-        <div className="t-caption flex items-baseline justify-between gap-2">
-          <span className="tnum" style={{ color: "var(--down)" }}>
-            stop {fmt(signal.stop)}
-          </span>
-          <span className="tnum font-semibold" style={{ color: "var(--text-2)" }}>
-            now {fmt(mark)}
-          </span>
-          <span className="tnum" style={{ color: "var(--up)" }}>
-            target {fmt(signal.target)}
-          </span>
-        </div>
-      </div>
+      {/* The stop/now/target progress bar lives in <Position> now - it belongs
+          with the live trade read-out, and two identical bars stacked in the
+          same column read as a rendering bug. This card is the order ticket. */}
 
       <div className="mt-4 space-y-2">
         <Level
@@ -131,7 +90,11 @@ export default function TradePlan({
           label="Stop loss"
           hint={`${signal.riskRewardPct?.stop.toFixed(2)}% from entry`}
           price={fmt(signal.stop)}
-          note={`risk ${money(lossAtStop)}, ${riskPct}% of ${money(capital)}`}
+          note={
+            cappedByNotional
+              ? `risk ${money(lossAtStop)}, ${riskPctActual.toFixed(2)}% of ${money(capital)}: under the ${riskPct}% budget because 1× notional caps the size first`
+              : `risk ${money(lossAtStop)}, ${riskPctActual.toFixed(2)}% of ${money(capital)}`
+          }
           color="var(--down)"
         />
         <Level

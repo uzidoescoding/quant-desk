@@ -77,13 +77,20 @@ check("FLAT produces no setup at all", () => {
 });
 
 check("levels and cash are internally consistent", () => {
-  const s = buildSetup("m", "M", "Trend", sig(), met());
+  // Capital passed explicitly: this pins the sizing FORMULA, so it keeps working
+  // when the desk's default account size changes.
+  const s = buildSetup("m", "M", "Trend", sig(), met(), { capital: 10_000 });
   // entry 100, stop 98 -> 2.00 risk per unit; target 104 -> 4.00 reward => 2:1
   assert.equal(+s.rr.toFixed(2), 2);
   assert.equal(+s.tp1.toFixed(2), 102, "1R partial sits one stop-distance away");
   assert.equal(+s.tp2.toFixed(2), 104, "2R is the rule's own exit");
   assert.ok(Math.abs(s.riskCash - 200) < 1e-6, `2% of 10,000 risked, got ${s.riskCash}`);
   assert.ok(Math.abs(s.rewardCash - 2 * s.riskCash) < 1e-6, "reward must be 2x the risk");
+});
+
+check("sizing follows the desk's default account size", () => {
+  const s = buildSetup("m", "M", "Trend", sig(), met());
+  assert.ok(Math.abs(s.riskCash - 20) < 1e-6, `2% of the $1,000 default, got ${s.riskCash}`);
 });
 
 check("a short mirrors the levels", () => {

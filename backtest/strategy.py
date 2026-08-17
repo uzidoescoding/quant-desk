@@ -59,7 +59,7 @@ class Params:
 
     risk_per_trade: float = 0.02    # 2% of equity risked per trade
     max_leverage: float = 1.0       # notional cap as a multiple of equity
-    initial_capital: float = 10_000.0
+    initial_capital: float = 1_000.0
 
     commission: float = 0.001       # 0.10% per side
     slippage: float = 0.0005        # 0.05% per side, adverse
@@ -556,10 +556,13 @@ def _self_check() -> None:
         },
         index=t,
     )
-    trades, eq, m = backtest(ramp, Params(allow_shorts=False))
+    p_ramp = Params(allow_shorts=False)
+    trades, eq, m = backtest(ramp, p_ramp)
     assert len(trades) >= 1, "a golden cross into a rally must fire at least one long"
     assert (trades.direction == "long").all(), "allow_shorts=False must not open shorts"
-    assert eq.iloc[-1] > 10_000.0, "a trend-follower must profit on a clean trend"
+    # Compared against the params, not a literal: this asserts "it profits", and
+    # must keep asserting that whatever account size the desk is sized for.
+    assert eq.iloc[-1] > p_ramp.initial_capital, "a trend-follower must profit on a clean trend"
     assert m["max_drawdown_pct"] <= 0.0, "drawdown is reported as a non-positive percentage"
 
     # 5. No lookahead: entry fills can never be at the signal bar's own price.
@@ -620,7 +623,7 @@ def main() -> None:
     ap.add_argument("--timeframe", default="1h", choices=["15m", "1h", "4h", "1d", "1w"])
     ap.add_argument("--start", default="2020-01-01")
     ap.add_argument("--end", default=None)
-    ap.add_argument("--capital", type=float, default=10_000.0)
+    ap.add_argument("--capital", type=float, default=1_000.0)
     ap.add_argument("--risk", type=float, default=0.02, help="fraction of equity risked per trade")
     ap.add_argument("--commission", type=float, default=0.001)
     ap.add_argument("--slippage", type=float, default=0.0005)

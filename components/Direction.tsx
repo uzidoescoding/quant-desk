@@ -15,6 +15,43 @@ export function changeOver(candles: Candle[], bars: number): number | null {
   return ((last - prior) / prior) * 100;
 }
 
+export type Range = {
+  high: number;
+  low: number;
+  highTime: number;
+  lowTime: number;
+  /** Where the mark sits between low (0) and high (1). */
+  position: number;
+};
+
+/**
+ * Highest and lowest the instrument traded over the loaded window, on whatever
+ * timeframe is selected. Uses bar highs and lows rather than closes: a wick is
+ * a price that genuinely traded, and a range built from closes understates it.
+ */
+export function rangeOver(candles: Candle[], mark: number): Range | null {
+  if (!candles.length) return null;
+
+  let high = -Infinity;
+  let low = Infinity;
+  let highTime = 0;
+  let lowTime = 0;
+  for (const c of candles) {
+    if (c.high > high) { high = c.high; highTime = c.time; }
+    if (c.low < low) { low = c.low; lowTime = c.time; }
+  }
+  if (!Number.isFinite(high) || !Number.isFinite(low)) return null;
+
+  const span = high - low;
+  return {
+    high,
+    low,
+    highTime,
+    lowTime,
+    position: span > 0 ? Math.max(0, Math.min(1, (mark - low) / span)) : 0.5,
+  };
+}
+
 export default function Direction({
   pct,
   size = "md",
