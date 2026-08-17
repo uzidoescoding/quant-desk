@@ -316,12 +316,12 @@ export default function Page() {
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         {/* The right rail grows and shrinks with the trade state: a flat desk
             has no position panel, an open one adds ~400px. Grid stretches both
-            columns to the taller of the two, so a fixed-height chart left a
-            hole under the metrics whenever a trade was open. The chart takes
-            the slack instead, which keeps the columns flush and spends the
-            spare space on the one thing that benefits from being bigger. */}
+            columns to the taller of the two, so the slack has to go somewhere
+            or the metrics card ends short of the rail. The chart keeps a fixed
+            height and the metrics trade list takes the slack instead: a taller
+            chart just stretches the same candles, a taller list shows more. */}
         <div className="flex flex-col gap-5">
-          <div className="material relative min-h-[26rem] flex-1 p-3 sm:min-h-[30rem]">
+          <div className="material relative h-[20rem] shrink-0 p-3 sm:h-[24rem]">
             {feed && (
               <Chart
                 candles={feed.candles}

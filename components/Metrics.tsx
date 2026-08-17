@@ -69,7 +69,7 @@ export default function Metrics({
   ];
 
   return (
-    <div className="material relative p-5">
+    <div className="material relative flex min-h-0 flex-1 flex-col p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="t-title">Backtest, same rules</h3>
         <p className="t-caption">
@@ -115,7 +115,7 @@ export default function Metrics({
           </div>
           {/* scroll-panel reserves the scrollbar gutter rather than letting the
               bar overlay the final column. */}
-          <div className="scroll-panel mt-2 max-h-64">
+          <div className="scroll-panel mt-2 max-h-64 min-h-0 flex-1 lg:max-h-none">
             <table className="dtable w-full text-left">
               <thead className="sticky">
                 <tr className="t-label">
