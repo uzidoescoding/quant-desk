@@ -5,10 +5,20 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "parity": "node scripts/parity.mjs",
+    "backtest:check": "backtest/.venv/Scripts/python.exe backtest/strategy.py --self-check",
+    "check:text": "node scripts/check-text.mjs",
+    "check:setups": "node scripts/check-setups.mjs",
+    "check": "node scripts/check-engine.mjs && node scripts/check-text.mjs && node scripts/check-setups.mjs && node scripts/check-validate.mjs",
+    "check:validate": "node scripts/check-validate.mjs",
+    "check:engine": "node scripts/check-engine.mjs"
   },
   "dependencies": {
+    "lightweight-charts": "^5.2.1",
+    "motion": "^13.1.0",
     "next": "16.3.1",
+    "ogl": "^1.0.11",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

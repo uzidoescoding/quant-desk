@@ -1,0 +1,95 @@
+//@version=5
+// Quant Desk - EMA trend-following strategy (TradingView twin of backtest/strategy.py).
+// Same rules, same costs, same execution model, so TradingView's Strategy Tester
+// and the Python engine should land on comparable numbers for the same range.
+strategy("Quant Desk - Golden Cross + ATR Bracket",
+     overlay              = true,
+     initial_capital      = 10000,
+     default_qty_type     = strategy.percent_of_equity,
+     default_qty_value    = 100,
+     commission_type      = strategy.commission.percent,
+     commission_value     = 0.1,      // 0.10% per side
+     slippage             = 5,        // ticks; tune to the symbol's mintick
+     calc_on_every_tick   = false,
+     process_orders_on_close = false, // fill on the NEXT bar's open - no lookahead
+     pyramiding           = 0)
+
+// ---------------------------------------------------------------- inputs
+emaFast   = input.int(50,  "EMA fast",            group = "Signal")
+emaSlow   = input.int(200, "EMA slow",            group = "Signal")
+rsiLen    = input.int(14,  "RSI length",          group = "Signal")
+adxLen    = input.int(14,  "ADX length",          group = "Signal")
+adxMin    = input.float(20.0, "Min ADX (trend filter)", group = "Signal")
+rsiConf   = input.float(50.0, "RSI confirmation",  group = "Signal")
+
+atrLen    = input.int(14,  "ATR length",          group = "Risk")
+stopMult  = input.float(2.0, "Stop  (x ATR)",     group = "Risk")
+tpMult    = input.float(4.0, "Target (x ATR)",    group = "Risk")
+riskPct   = input.float(2.0, "Risk per trade (%)", group = "Risk")
+
+allowShorts = input.bool(true,  "Allow shorts",   group = "Behaviour")
+rsiRollover = input.bool(true,  "RSI exit on rollover (off = exit the moment RSI > 70)", group = "Behaviour")
+obLevel   = input.float(70.0, "RSI overbought",   group = "Behaviour")
+osLevel   = input.float(30.0, "RSI oversold",     group = "Behaviour")
+
+// ------------------------------------------------------------ indicators
+fast = ta.ema(close, emaFast)
+slow = ta.ema(close, emaSlow)
+r    = ta.rsi(close, rsiLen)
+a    = ta.atr(atrLen)
+[diPlus, diMinus, adxVal] = ta.dmi(adxLen, adxLen)
+
+crossUp = ta.crossover(fast,  slow)
+crossDn = ta.crossunder(fast, slow)
+trending = adxVal > adxMin
+warm     = bar_index > emaSlow
+
+// RSI confirms direction on entry; 70/30 are exit levels only, never entry gates.
+longSignal  = crossUp and trending and r > rsiConf and warm
+shortSignal = allowShorts and crossDn and trending and r < rsiConf and warm
+
+rsiExitLong  = rsiRollover ? ta.crossunder(r, obLevel) : r > obLevel
+rsiExitShort = rsiRollover ? ta.crossover(r,  osLevel) : r < osLevel
+
+// ------------------------------------------------------- position sizing
+// Risk a fixed fraction of equity: qty = (equity * risk%) / stop distance.
+stopDist = stopMult * a
+riskCash = strategy.equity * riskPct / 100.0
+qtyRisk  = stopDist > 0 ? riskCash / stopDist : 0.0
+qtyCap   = strategy.equity / close          // no leverage
+qty      = math.min(qtyRisk, qtyCap)
+
+// ------------------------------------------------------------- execution
+if longSignal and qty > 0
+    strategy.entry("L", strategy.long, qty = qty)
+
+if shortSignal and qty > 0
+    strategy.entry("S", strategy.short, qty = qty)
+
+// Bracket the fill using the ATR captured at entry.
+longStop  = strategy.position_avg_price - stopMult * a
+longTp    = strategy.position_avg_price + tpMult   * a
+shortStop = strategy.position_avg_price + stopMult * a
+shortTp   = strategy.position_avg_price - tpMult   * a
+
+if strategy.position_size > 0
+    strategy.exit("L-exit", from_entry = "L", stop = longStop, limit = longTp)
+    if crossDn or rsiExitLong
+        strategy.close("L", comment = "signal")
+
+if strategy.position_size < 0
+    strategy.exit("S-exit", from_entry = "S", stop = shortStop, limit = shortTp)
+    if crossUp or rsiExitShort
+        strategy.close("S", comment = "signal")
+
+// ------------------------------------------------------------------ plot
+plot(fast, "EMA fast", color.new(color.aqua,   0), 2)
+plot(slow, "EMA slow", color.new(color.orange, 0), 2)
+plot(strategy.position_size > 0 ? longStop  : strategy.position_size < 0 ? shortStop : na,
+     "Stop",   color.new(color.red,   0), style = plot.style_linebr)
+plot(strategy.position_size > 0 ? longTp    : strategy.position_size < 0 ? shortTp   : na,
+     "Target", color.new(color.green, 0), style = plot.style_linebr)
+
+plotshape(longSignal,  "Buy",  shape.triangleup,   location.belowbar, color.new(color.green, 0), size = size.small)
+plotshape(shortSignal, "Sell", shape.triangledown, location.abovebar, color.new(color.red,   0), size = size.small)
+bgcolor(trending ? na : color.new(color.gray, 92), title = "No-trend (ADX below threshold)")

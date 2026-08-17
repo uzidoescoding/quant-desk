@@ -1,26 +1,689 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Palette. Light is the base definition; dark only redefines tokens, so no
+   colour has its only definition inside a media query.
+   ------------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --bg: #f2f2f7; /* systemGroupedBackground */
+  --bg-tint: 210 40% 96%;
+  --surface: 255 255 255;
+  --surface-alpha: 0.86;
+  --elevated: #ffffff;
+  --text: #1c1c1e;
+  --text-2: #56565c;
+  --text-3: #8a8a8e;
+  --separator: rgba(60, 60, 67, 0.14);
+  --hairline: rgba(60, 60, 67, 0.08);
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --up: #1a9c53;
+  --up-soft: rgba(26, 156, 83, 0.12);
+  --down: #d7263d;
+  --down-soft: rgba(215, 38, 61, 0.12);
+  --accent: #0a7cff;
+  --accent-soft: rgba(10, 124, 255, 0.12);
+  --warn: #c98a00;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05);
+  --radius: 18px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #000000;
+    --surface: 28 28 30;
+    /* raised from 0.62: the cards now float over an animated terminal field,
+       and tabular numbers need a firmer surface to stay legible */
+    --surface-alpha: 0.8;
+    --elevated: #1c1c1e;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #6e6e73;
+    --separator: rgba(84, 84, 88, 0.45);
+    --hairline: rgba(84, 84, 88, 0.24);
+
+    --up: #30d158;
+    --up-soft: rgba(48, 209, 88, 0.16);
+    --down: #ff453a;
+    --down-soft: rgba(255, 69, 58, 0.16);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+    --warn: #ffd60a;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-elevated: var(--elevated);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  /* Dynamic Type: everything below is sized in rem so the layout scales with it */
+  font: 100% / 1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
+    "Segoe UI", sans-serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------------------
+   Typography. Tracking is size specific: large text tightens, small text opens
+   up slightly. One fixed letter-spacing would be wrong at one end or the other.
+   ------------------------------------------------------------------------ */
+.t-display {
+  font-size: clamp(1.75rem, 3.2vw, 2.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  font-weight: 700;
+}
+.t-title {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+.t-body {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.t-caption {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.012em;
+  color: var(--text-3);
+}
+.t-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ---------------------------------------------------------------------------
+   Materials. Bigger surfaces read as thicker: more blur, deeper shadow.
+   ------------------------------------------------------------------------ */
+.material {
+  background: rgb(var(--surface) / var(--surface-alpha));
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.material-thick {
+  background: rgb(var(--surface) / calc(var(--surface-alpha) + 0.12));
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+/* Bright top edge: light catching the material */
+.material::before,
+.material-thick::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  border-radius: var(--radius) var(--radius) 0 0;
+  pointer-events: none;
+}
+
+.hairline {
+  border-color: var(--separator);
+}
+
+/* Scrim over the animated backdrop. Without it, terminal noise runs straight
+   under tabular numbers and the contrast collapses. The radial keeps the centre
+   readable while the edges stay lively. */
+.scrim {
+  /* DarkVeil is a saturated aurora, much brighter than the terminal it replaced,
+     so it needs a real flat knock-down as well as the edge vignette. Card
+     legibility is handled by --surface-alpha, which protects the text without
+     erasing the backdrop. */
+  background:
+    radial-gradient(125% 95% at 50% 40%, rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6) 85%),
+    linear-gradient(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.32));
+}
+@media (prefers-color-scheme: light) {
+  .scrim {
+    background:
+      radial-gradient(125% 95% at 50% 40%, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.93) 85%),
+      linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.5));
+  }
+}
+
+/* Static stand-in when the veil is switched off for reduced motion. */
+.veil-still {
+  background:
+    radial-gradient(70rem 45rem at 18% -5%, rgb(56 24 120 / 0.55), transparent 62%),
+    radial-gradient(60rem 40rem at 88% 8%, rgb(12 78 140 / 0.45), transparent 58%),
+    radial-gradient(50rem 40rem at 50% 105%, rgb(96 24 92 / 0.35), transparent 60%);
+}
+/* If the user has asked for less transparency, hide the field entirely. */
+@media (prefers-reduced-transparency: reduce) {
+  .scrim {
+    background: var(--bg);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Controls. Feedback lands on pointer-down, never on release.
+   ------------------------------------------------------------------------ */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(var(--surface) / 0.5);
+  border: 1px solid var(--hairline);
+}
+.seg-item {
+  padding: 0.3rem 0.7rem;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--text-2);
+  transition:
+    background 140ms ease-out,
+    color 140ms ease-out,
+    transform 100ms ease-out;
+}
+.seg-item:active {
+  transform: scale(0.96);
+}
+.seg-item[data-on="true"] {
+  background: var(--elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The action badge changes state by colour, not by motion, so it can never be
+   caught mid-animation at zero opacity. Colour transitions are non-vestibular,
+   so this is also the right behaviour under prefers-reduced-motion. */
+.badge-swap {
+  transition:
+    color 260ms ease-out,
+    background-color 260ms ease-out,
+    border-color 260ms ease-out;
+}
+
+/* Feed heartbeat. `ping` fires once per received tick; `breathe` is the slow
+   idle pulse. Both are tiny and local, never a full-viewport movement. */
+@keyframes tick-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@keyframes tick-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* A price that just moved gets a brief tint in the direction it moved. */
+.tick-up {
+  color: var(--up);
+  transition: color 600ms ease-out;
+}
+.tick-down {
+  color: var(--down);
+  transition: color 600ms ease-out;
+}
+
+/* ---------------------------------------------------------------------------
+   Custom select. The native control's popup is drawn by the OS and cannot be
+   themed, which is why this exists.
+   ------------------------------------------------------------------------ */
+.sel-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 14rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 11px;
+  border: 1px solid var(--hairline);
+  background: var(--elevated);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease-out,
+    background 140ms ease-out,
+    transform 100ms ease-out;
+}
+.sel-trigger:hover {
+  border-color: var(--accent);
+}
+.sel-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sel-caret {
+  flex: none;
+  color: var(--text-3);
+  transition: transform 180ms ease-out;
+}
+.sel-caret-open {
+  transform: rotate(180deg);
+}
+
+.sel-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 60;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--hairline);
+  background: rgb(var(--surface) / 0.96);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--shadow-lg);
+  /* grows from the trigger it belongs to, not from its own centre */
+  transform-origin: top right;
+  /* Transform only, never opacity. An entrance animation that fades from 0 owns
+     the element's visibility, and anything that stalls it (a background tab
+     freezes CSS animations) leaves the menu invisible but interactive. A
+     stalled transform is merely a slightly smaller menu, which is harmless. */
+  opacity: 1;
+  animation: sel-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.sel-pop.left-0 {
+  transform-origin: top left;
+}
+@keyframes sel-in {
+  from {
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    transform: scale(1) translateY(0);
+  }
+}
+
+.sel-search {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+.sel-group {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.sel-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  scroll-margin: 0.5rem;
+}
+.sel-opt-active {
+  background: var(--accent-soft);
+}
+.sel-check {
+  width: 0.85rem;
+  flex: none;
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+.sel-opt-label {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+.sel-opt-note {
+  margin-left: 0.4rem;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+.sel-opt-meta {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+
+/* ---------------------------------------------------------------------------
+   Ask panel
+   ------------------------------------------------------------------------ */
+.chip {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: rgb(var(--surface) / 0.5);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-weight: 550;
+  transition:
+    background 140ms ease-out,
+    color 140ms ease-out,
+    border-color 140ms ease-out,
+    transform 100ms ease-out;
+}
+.chip:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.chip:disabled {
+  opacity: 0.5;
+}
+/* suggestions are full-width rows: the question text must never be clipped */
+.chip-suggest {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  border-radius: 14px;
+  padding: 0.5rem 0.8rem;
+}
+
+.bubble-user {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 16px 16px 4px 16px;
+}
+.bubble-ai {
+  background: rgb(var(--surface) / 0.85);
+  border: 1px solid var(--hairline);
+  color: var(--text-2);
+  border-radius: 16px 16px 16px 4px;
+}
+
+.ask-bar {
+  border: 1px solid var(--hairline);
+  background: var(--elevated);
+  border-radius: 14px;
+  padding: 0.25rem 0.25rem 0.25rem 0.4rem;
+  transition: border-color 140ms ease-out;
+}
+.ask-bar:focus-within {
+  border-color: var(--accent);
+}
+.ask-send {
+  padding: 0.35rem 0.9rem;
+  border-radius: 11px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+  transition:
+    opacity 140ms ease-out,
+    transform 100ms ease-out;
+}
+.ask-send:disabled {
+  background: rgb(var(--surface) / 0.9);
+  color: var(--text-3);
+  border: 1px solid var(--hairline);
+}
+
+/* three-dot thinking indicator */
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 1.2em;
+}
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-3);
+  animation: dot-bounce 1.2s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot-bounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Glossary tooltips
+   ------------------------------------------------------------------------ */
+.info-wrap {
+  position: relative;
+  display: inline-flex;
+  vertical-align: baseline;
+  margin-left: 0.25rem;
+}
+.info-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  border: 1px solid var(--separator);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  cursor: help;
+  transition:
+    color 140ms ease-out,
+    border-color 140ms ease-out,
+    background 140ms ease-out;
+}
+.info-dot:hover,
+.info-dot:focus-visible {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+.info-pop {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: block;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  /* near-opaque: this is explanatory text, legibility beats translucency */
+  background: rgb(var(--surface) / 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--text-2);
+  white-space: normal;
+  pointer-events: none;
+}
+.info-pop-title {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+/* ---------------------------------------------------------------------------
+   Direction pill: the plain up/down read on an instrument
+   ------------------------------------------------------------------------ */
+.dir-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.setup {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  background: rgb(var(--surface) / 0.45);
+  transition: border-color 140ms ease-out;
+}
+.setup:hover {
+  border-color: var(--separator);
+}
+
+.pressable {
+  transition: transform 100ms ease-out;
+}
+.pressable:active {
+  transform: scale(0.975);
+}
+
+/* Scroll edge effect instead of a hard 1px divider under floating chrome */
+.scroll-fade {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px);
+  mask-image: linear-gradient(to bottom, transparent, #000 12px);
+}
+
+/* Named `dtable`, not `grid`: Tailwind ships a `.grid` utility that sets
+   display:grid, which silently destroys table layout if the names collide. */
+/* ---------------------------------------------------------------------------
+   Scrollable panels.
+
+   The browser default scrollbar is an opaque 15px bar drawn ON TOP of the
+   content, which sliced the last column off every row. `scrollbar-gutter:
+   stable` reserves the space in the layout instead of stealing it, and the
+   custom track is slim and translucent so it reads as chrome, not content.
+   ------------------------------------------------------------------------ */
+.scroll-panel {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--separator) transparent;
+  overscroll-behavior: contain;
+}
+.scroll-panel::-webkit-scrollbar {
+  width: 10px;
+}
+.scroll-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-panel::-webkit-scrollbar-thumb {
+  background-clip: padding-box;
+  background-color: var(--separator);
+  border: 3px solid transparent; /* inset the thumb so it never touches text */
+  border-radius: 999px;
+}
+.scroll-panel::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-3);
+}
+
+table.dtable {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* A sticky header needs an opaque background of its own. `backdrop-filter`
+   alone left it fully transparent, so rows scrolled straight through it. */
+table.dtable thead.sticky th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--elevated);
+  box-shadow: inset 0 -1px 0 var(--separator);
+}
+table.dtable td,
+table.dtable th {
+  border-bottom: 1px solid var(--hairline);
+}
+table.dtable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Accessibility: reduced motion still gets feedback, just non-vestibular.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+  }
+  .pressable:active,
+  .seg-item:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material,
+  .material-thick,
+  .seg {
+    background: var(--elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .field::after {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .material,
+  .material-thick {
+    background: var(--elevated);
+    border-color: var(--text-2);
+  }
 }
